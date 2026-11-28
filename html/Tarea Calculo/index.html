@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Simulación Paramétrica - Nave</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f4f6f8; color: #222; }
+    canvas { background: #ffffff; border: 1px solid #ccc; display: block; margin-top: 12px; }
+    .controles { margin-top: 10px; display: flex; gap: 12px; align-items: center; }
+  </style>
+</head>
+<body>
+  <h2>Trayectoria Paramétrica de la Nave: (0,0) a (10,0)</h2>
+
+  <div class="controles">
+    <button id="btnPlay">Iniciar / Pausar</button>
+    <button id="btnReset">Reiniciar (t = 0)</button>
+    <label for="sliderT">Tiempo t: <span id="valT">0.00</span></label>
+    <input id="sliderT" type="range" min="0" max="10" step="0.05" value="0" />
+    <span id="posActual">Posición: (0.00, 0.00)</span>
+  </div>
+
+  <canvas id="lienzo" width="700" height="420"></canvas>
+
+  <script>
+    const canvas = document.getElementById("lienzo");
+    const ctx = canvas.getContext("2d");
+    const sliderT = document.getElementById("sliderT");
+    const valT = document.getElementById("valT");
+    const posActual = document.getElementById("posActual");
+    const btnPlay = document.getElementById("btnPlay");
+    const btnReset = document.getElementById("btnReset");
+
+    let t = 0;
+    let animando = false;
+
+    // Ecuaciones paramétricas para t en [0, 10]
+    function xDeT(tiempo) {
+      return tiempo;
+    }
+
+    function yDeT(tiempo) {
+      return 2 * tiempo - 0.2 * tiempo * tiempo;
+    }
+
+    // Convierte coordenadas matemáticas (x en [0,10], y en [0,7]) a píxeles del canvas
+    function aPantalla(x, y) {
+      const margenIzq = 60;
+      const margenAbajo = 360;
+      const escalaX = 55;
+      const escalaY = 50;
+      return {
+        px: margenIzq + x * escalaX,
+        py: margenAbajo - y * escalaY
+      };
+    }
+
+    function dibujarEjes() {
+      ctx.strokeStyle = "#bbb";
+      ctx.lineWidth = 1;
+
+      // Eje X (y = 0)
+      const p0 = aPantalla(0, 0);
+      const p10 = aPantalla(10, 0);
+      ctx.beginPath();
+      ctx.moveTo(p0.px - 20, p0.py);
+      ctx.lineTo(p10.px + 40, p10.py);
+      ctx.stroke();
+
+      // Eje Y (x = 0)
+      const pTop = aPantalla(0, 6.5);
+      ctx.beginPath();
+      ctx.moveTo(p0.px, p0.py + 20);
+      ctx.lineTo(pTop.px, pTop.py);
+      ctx.stroke();
+
+      ctx.fillStyle = "#555";
+      ctx.font = "12px Arial";
+      ctx.fillText("(0,0)", p0.px - 10, p0.py + 18);
+      ctx.fillText("(10,0)", p10.px - 12, p10.py + 18);
+    }
+
+    function dibujarTrayectoriaCompleta() {
+      ctx.strokeStyle = "#88aadd";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let paso = 0; paso <= 10; paso += 0.1) {
+        const pt = aPantalla(xDeT(paso), yDeT(paso));
+        if (paso === 0) ctx.moveTo(pt.px, pt.py);
+        else ctx.lineTo(pt.px, pt.py);
+      }
+      ctx.stroke();
+    }
+
+    function dibujarNave(tiempo) {
+      const x = xDeT(tiempo);
+      const y = yDeT(tiempo);
+      const pt = aPantalla(x, y);
+
+      // Recorrido ya completado
+      ctx.strokeStyle = "#1e6bd6";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let paso = 0; paso <= tiempo; paso += 0.05) {
+        const pRec = aPantalla(xDeT(paso), yDeT(paso));
+        if (paso === 0) ctx.moveTo(pRec.px, pRec.py);
+        else ctx.lineTo(pRec.px, pRec.py);
+      }
+      ctx.stroke();
+
+      // Objeto / nave en posición actual
+      ctx.fillStyle = "#d93829";
+      ctx.beginPath();
+      ctx.arc(pt.px, pt.py, 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      valT.textContent = tiempo.toFixed(2);
+      posActual.textContent = `Posición: (${x.toFixed(2)}, ${y.toFixed(2)})`;
+    }
+
+    function renderizar() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      dibujarEjes();
+      dibujarTrayectoriaCompleta();
+      dibujarNave(t);
+    }
+
+    function loop() {
+      if (animando) {
+        t += 0.04;
+        if (t > 10) {
+          t = 10;
+          animando = false;
+        }
+        sliderT.value = t;
+        renderizar();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    btnPlay.addEventListener("click", () => {
+      if (t >= 10) t = 0;
+      animando = !animando;
+    });
+
+    btnReset.addEventListener("click", () => {
+      animando = false;
+      t = 0;
+      sliderT.value = 0;
+      renderizar();
+    });
+
+    sliderT.addEventListener("input", (e) => {
+      animando = false;
+      t = parseFloat(e.target.value);
+      renderizar();
+    });
+
+    renderizar();
+    loop();
+  </script>
+</body>
+</html>
